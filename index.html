@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f4ec">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="description" content="Familiar places. Favorite people. A crossword for two.">
+  <title>A Little More Us | A Crossword for Two</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f7f4ec;
+      --white: #fffdf8;
+      --ink: #243d34;
+      --muted: #59645b;
+      --line: #d5d5c7;
+      --green: #dce7dc;
+      --gold: #f3d797;
+      --rust: #92472e;
+      --error: #a52b29;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    button, input { font: inherit; }
+    button { color: inherit; cursor: pointer; touch-action: manipulation; }
+    button:disabled { cursor: default; }
+    button, a, input { -webkit-tap-highlight-color: transparent; }
+    :focus-visible { outline: 3px solid var(--rust); outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+    .page { max-width: 1160px; margin: 0 auto; padding: 26px 36px 38px; }
+    .masthead { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--ink); }
+    .eyebrow { font-size: 10px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+    .masthead .edition { color: var(--muted); }
+    .intro { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 30px 0 28px; }
+    h1 { margin: 0 0 9px; font: 400 clamp(36px, 5vw, 62px)/1.04 Georgia, "Times New Roman", serif; letter-spacing: -.055em; }
+    .intro p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .intro-art { flex: 0 0 120px; width: 120px; height: 84px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 30px; align-items: start; }
+    .board-top { display: flex; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 10px; min-height: 36px; }
+    .board-top .eyebrow { color: var(--muted); font-size: 9px; }
+    .view-controls { display: flex; align-items: center; gap: 4px; }
+    .view-controls button { min-height: 36px; border: 1px solid var(--line); border-radius: 4px; background: transparent; padding: 5px 10px; font-size: 11px; }
+    .view-controls button[aria-pressed="true"] { background: var(--ink); color: var(--white); border-color: var(--ink); }
+    .board-window { border: 2px solid var(--ink); overflow: auto; overscroll-behavior: contain; background: var(--ink); scrollbar-color: #97a696 var(--ink); }
+    .board-window:has(.zoomed) { max-height: 650px; }
+    .board { display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); gap: 1px; background: var(--ink); width: 100%; }
+    .board.zoomed { width: max(100%, 850px); }
+    .cell { position: relative; aspect-ratio: 1; min-width: 0; padding: 0; background: var(--white); border: 0; border-radius: 0; color: var(--ink); font-weight: 600; line-height: 1; container-type: inline-size; }
+    .cell.block { background: var(--ink); pointer-events: none; }
+    .cell .letter { position: relative; z-index: 1; font-size: clamp(8px, 62cqw, 23px); display: block; padding-top: 15%; }
+    .cell .number { position: absolute; z-index: 2; top: 5%; left: 7%; font-size: clamp(4px, 27cqw, 10px); font-weight: 500; }
+    .cell.marked { background: var(--gold); }
+    .cell.marked::after { content: ""; position: absolute; inset: 13%; border: 1px solid #8b6127; border-radius: 50%; }
+    .cell.in-word { background: var(--green); }
+    .cell.in-word.marked { background: var(--gold); }
+    .cell.active { background: var(--ink); color: var(--white); outline: 2px solid var(--white); outline-offset: -3px; z-index: 3; }
+    .cell.active.marked::after { border-color: var(--gold); }
+    .cell:focus-visible { outline: 3px solid var(--rust); outline-offset: -3px; z-index: 4; }
+    .cell.error .letter, .answer-cell.error { color: var(--error); }
+    .cell.error::before { content: "\00d7"; position: absolute; right: 1px; top: 0; font-size: 9px; color: var(--error); z-index: 4; }
+    .cell.active.error .letter { color: #ffd2c5; }
+    .cell.active.error::before { color: #ffd2c5; }
+    .board-caption { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin: 11px 0 0; font-size: 11px; color: var(--muted); line-height: 1.5; }
+    .legend { display: flex; align-items: center; gap: 7px; }
+    .legend-dot { width: 13px; height: 13px; flex: 0 0 13px; border: 1px solid #8b6127; border-radius: 50%; background: var(--gold); }
+    .side { padding-top: 46px; }
+    .progress-top { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 9px; }
+    .progress-top strong { color: var(--ink); font-weight: 600; }
+    progress { display: block; height: 3px; width: 100%; border: 0; background: var(--line); accent-color: var(--ink); }
+    progress::-webkit-progress-bar { background: var(--line); }
+    progress::-webkit-progress-value { background: var(--ink); }
+    progress::-moz-progress-bar { background: var(--ink); }
+    .clue-card { padding: 23px 0 19px; border-bottom: 1px solid var(--line); }
+    .clue-heading { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+    .clue-heading .eyebrow { color: var(--rust); }
+    .direction { display: flex; gap: 2px; background: #e9e9df; padding: 3px; border-radius: 5px; }
+    .direction button { border: 0; border-radius: 3px; background: transparent; padding: 7px 9px; min-height: 34px; font-size: 10px; font-weight: 600; }
+    .direction button[aria-pressed="true"] { background: var(--white); box-shadow: 0 1px 3px #243d3415; }
+    .direction button:disabled { opacity: .45; }
+    .clue-text { font: 400 24px/1.28 Georgia, "Times New Roman", serif; letter-spacing: -.025em; margin: 18px 0 11px; min-height: 93px; }
+    .clue-length { font-size: 11px; color: var(--muted); }
+    .answer-strip { display: flex; gap: 3px; margin-top: 19px; overflow-x: auto; padding-bottom: 4px; }
+    .answer-cell { flex: 1 1 0; min-width: 24px; max-width: 40px; height: 37px; border: 0; border-bottom: 2px solid #9ca99d; padding: 0; background: transparent; font-size: 18px; font-weight: 600; }
+    .answer-cell.marked { background: var(--gold); border-radius: 3px 3px 0 0; }
+    .answer-cell.active { background: var(--ink); color: var(--white); border-color: var(--ink); border-radius: 3px 3px 0 0; }
+    .answer-cell.error { border-bottom-style: dashed; border-color: var(--error); }
+    .answer-cell.active.error { color: #ffd2c5; }
+    .clue-nav { display: flex; justify-content: space-between; margin-top: 17px; }
+    .text-button { border: 0; background: transparent; padding: 9px 0; font-size: 11px; min-height: 36px; }
+    .text-button:hover { text-decoration: underline; }
+    .tools { display: flex; gap: 7px; margin: 17px 0 0; }
+    .small-button { flex: 1; border: 1px solid #abb4a8; background: transparent; border-radius: 4px; min-height: 39px; padding: 7px 5px; font-size: 11px; }
+    .small-button:hover { background: var(--green); }
+    .status { font-size: 11px; line-height: 1.5; min-height: 34px; margin: 10px 0 2px; color: var(--muted); }
+    .keyboard { padding: 7px 0 0; }
+    .key-row { display: flex; gap: 4px; justify-content: center; margin-bottom: 5px; }
+    .key { flex: 1; min-width: 0; max-width: 34px; height: 40px; padding: 0; background: #e5e9df; border: 0; border-bottom: 2px solid #c4ccbd; border-radius: 4px; font-size: 12px; font-weight: 600; }
+    .key:hover, .key:active { background: #ccd8c9; }
+    .key.wide { flex: 1.6; max-width: 51px; font-size: 15px; }
+    .keyboard-options { text-align: center; margin-top: 3px; }
+    .keyboard-options button { font-size: 10px; color: var(--muted); }
+    .phone-entry { margin: 8px 0; }
+    .phone-entry label { display: block; font-size: 12px; margin-bottom: 6px; }
+    .phone-entry input { width: 100%; padding: 11px; border: 1px solid var(--ink); border-radius: 4px; background: var(--white); color: var(--ink); font-size: 16px; text-transform: uppercase; }
+    .secret { position: relative; margin-top: 27px; padding: 22px 0 0; border-top: 1px solid var(--ink); }
+    .secret .eyebrow { color: var(--rust); font-size: 9px; }
+    .secret h2 { margin: 10px 0 7px; font: italic 26px/1.15 Georgia, "Times New Roman", serif; letter-spacing: -.025em; }
+    .secret p { font-size: 12px; line-height: 1.65; color: var(--muted); margin: 0 0 14px; }
+    .secret-button { width: 100%; min-height: 43px; border: 1px solid var(--ink); border-radius: 4px; color: var(--white); background: var(--ink); font-size: 12px; }
+    .secret-button:disabled { background: transparent; color: var(--muted); border-color: #bbc2b5; }
+    .footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 30px; padding-top: 15px; border-top: 1px solid var(--line); font-size: 10px; color: var(--muted); line-height: 1.6; }
+    dialog { color: var(--ink); background: var(--paper); width: min(520px, calc(100% - 30px)); border: 1px solid var(--ink); padding: 30px; border-radius: 8px; max-height: calc(100dvh - 40px); }
+    dialog::backdrop { background: #15271fbb; }
+    dialog h2 { font: 400 32px/1.12 Georgia, "Times New Roman", serif; letter-spacing: -.035em; margin: 10px 0 19px; }
+    dialog p, dialog li { font-size: 13px; line-height: 1.65; }
+    dialog ul { padding-left: 18px; }
+    .dialog-actions { display: flex; gap: 10px; margin-top: 20px; }
+    .dialog-actions button { padding: 11px 16px; min-height: 44px; border-radius: 4px; background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+    .dialog-actions .primary { background: var(--ink); color: var(--white); }
+    .dialog-actions .danger { border-color: var(--error); color: var(--error); }
+    .reveal-dialog { text-align: center; width: min(620px, calc(100% - 30px)); padding: 45px 30px 30px; }
+    .reveal-dialog h2 { font: italic 400 clamp(38px, 9vw, 67px)/1.05 Georgia, "Times New Roman", serif; margin: 28px 0 20px; }
+    .reveal-dialog .eyebrow { color: var(--rust); }
+    .reveal-dialog .dialog-actions { justify-content: center; margin-top: 27px; }
+    .extracted { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 20px 0 25px; }
+    .extracted-word { display: flex; gap: 3px; }
+    .extracted-letter { padding: 6px; min-width: 23px; background: var(--gold); border-radius: 2px; font-size: 14px; font-weight: 600; }
+    .signature { font-style: italic; color: var(--rust); }
+    @media (max-width: 950px) and (min-width: 741px) {
+      .page { padding-inline: 22px; }
+      .layout { grid-template-columns: minmax(0, 1fr) 290px; gap: 22px; }
+      .answer-cell { font-size: 15px; }
+    }
+    @media (max-width: 740px) {
+      .page { padding: 19px 16px max(25px, env(safe-area-inset-bottom)); max-width: 600px; }
+      .masthead { padding-bottom: 12px; }
+      .eyebrow { font-size: 9px; }
+      .edition { font-size: 8px; }
+      .intro { padding: 23px 0 21px; gap: 10px; }
+      h1 { font-size: clamp(35px, 9.5vw, 50px); }
+      .intro p { font-size: 11px; max-width: 255px; }
+      .intro-art { width: 65px; height: 64px; flex-basis: 65px; }
+      .layout { display: flex; flex-direction: column; gap: 18px; }
+      .board-area, .side { width: 100%; }
+      .side { padding-top: 0; }
+      .board-top { margin-bottom: 8px; min-height: 30px; }
+      .view-controls button { min-height: 32px; padding: 4px 9px; }
+      .board-window:has(.zoomed) { max-height: 350px; }
+      .board.zoomed { width: 750px; }
+      .board-caption { margin-top: 8px; font-size: 10px; }
+      .clue-card { padding: 14px 0 11px; }
+      .clue-text { font-size: 23px; min-height: 56px; margin: 12px 0 7px; }
+      .answer-strip { margin-top: 13px; }
+      .answer-cell { height: 35px; }
+      .clue-nav { margin-top: 7px; }
+      .tools { margin-top: 12px; }
+      .status { min-height: 26px; margin-top: 7px; }
+      .key { max-width: 43px; height: 43px; font-size: 13px; }
+      .key.wide { max-width: 60px; }
+      .secret { margin-top: 21px; padding-top: 19px; }
+      .footer { margin-top: 24px; font-size: 9px; }
+      dialog { padding: 24px; }
+      .reveal-dialog { padding: 35px 20px 24px; }
+      .extracted { gap: 7px; }
+      .extracted-letter { padding: 5px; min-width: 19px; font-size: 12px; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      dialog[open] { animation: arrive .25s ease-out; }
+      @keyframes arrive { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    }
+    @media print {
+      .page { max-width: none; padding: 0; }
+      .layout { display: block; }
+      .side, .view-controls, .footer, .intro-art, .board-caption { display: none; }
+      .board-window { max-height: none; width: 650px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .board.zoomed { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="masthead">
+      <span class="eyebrow">The Sunday Kind</span>
+      <span class="eyebrow edition">No. 01 &nbsp; / &nbsp; The Just-Us Edition</span>
+    </header>
+    <section class="intro" aria-labelledby="title">
+      <div>
+        <h1 id="title">A little more us.</h1>
+        <p>Familiar places. Favorite people.<br>A few very good inside jokes.</p>
+      </div>
+      <svg class="intro-art" viewBox="0 0 120 84" fill="none" aria-hidden="true">
+        <path d="M26 52c-15-10-7-30 5-22 9-17 31-8 23 8-4 9-16 18-23 24-1-4-3-8-5-10Z" stroke="#92472e" stroke-width="1.5"/>
+        <path d="m76 16 4 17 17-4-14 11 10 14-17-7-7 16-1-18-18-1 17-7Z" stroke="#243d34" stroke-width="1.3"/>
+        <path d="m100 63 1 5 5 1-5 2-1 5-2-5-5-2 5-1Z" fill="#92472e"/>
+      </svg>
+    </section>
+
+    <div class="layout">
+      <section class="board-area" aria-label="Crossword puzzle">
+        <div class="board-top">
+          <span class="eyebrow">40 clues &middot; One shared story</span>
+          <div class="view-controls" aria-label="Grid size">
+            <button id="fit" type="button" aria-pressed="true">Full grid</button>
+            <button id="zoom" type="button" aria-pressed="false">Zoom in</button>
+          </div>
+        </div>
+        <div class="board-window" id="board-window">
+          <div class="board" id="board" role="group" aria-label="Crossword grid, 24 rows and 25 columns" aria-describedby="grid-help"></div>
+        </div>
+        <div class="board-caption">
+          <span class="legend"><span class="legend-dot" aria-hidden="true"></span>Circled letters have a little extra to say.</span>
+          <span id="save-note">Saved on this device</span>
+        </div>
+      </section>
+
+      <section class="side" aria-label="Active clue and puzzle controls">
+        <div class="progress-top"><strong id="progress-text">0 of 40 words filled</strong><span id="progress-percent">0%</span></div>
+        <progress id="progress" value="0" max="256" aria-label="Letters filled"></progress>
+        <div class="clue-card">
+          <div class="clue-heading">
+            <span class="eyebrow" id="clue-number">1 Across</span>
+            <div class="direction" aria-label="Answer direction">
+              <button id="across" type="button" aria-pressed="true">Across</button>
+              <button id="down" type="button" aria-pressed="false">Down</button>
+            </div>
+          </div>
+          <div id="clue-live" aria-live="polite" aria-atomic="true">
+            <h2 class="clue-text" id="clue-text"></h2>
+            <span class="clue-length" id="clue-length"></span>
+          </div>
+          <div class="answer-strip" id="answer-strip" role="group" aria-label="Selected answer, larger letter buttons"></div>
+          <nav class="clue-nav" aria-label="Browse clues">
+            <button class="text-button" id="previous" type="button">&larr; Previous clue</button>
+            <button class="text-button" id="next" type="button">Next clue &rarr;</button>
+          </nav>
+        </div>
+        <div class="tools">
+          <button class="small-button" id="check" type="button">Check word</button>
+          <button class="small-button" id="hint" type="button">Reveal letter</button>
+          <button class="small-button" id="help" type="button">How to play</button>
+        </div>
+        <p class="status" id="status" role="status">Pick a square, or start with this clue.</p>
+        <div class="keyboard" id="keyboard" role="group" aria-label="Letter keyboard"></div>
+        <div class="keyboard-options">
+          <button class="text-button" id="phone-toggle" type="button" aria-expanded="false" aria-controls="phone-entry">Use your phone's keyboard instead</button>
+        </div>
+        <div class="phone-entry" id="phone-entry" hidden>
+          <label for="phone-input">Type letters into the selected squares</label>
+          <input id="phone-input" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="phone-help">
+          <p id="phone-help" class="status">Start at the selected square. Letters advance automatically.</p>
+        </div>
+        <section class="secret" aria-labelledby="secret-title">
+          <span class="eyebrow">The postscript</span>
+          <h2 id="secret-title">One last thing.</h2>
+          <p id="secret-copy">Finish the crossword, then read the circled letters from left to right, top to bottom. There's a little note waiting for you.</p>
+          <button class="secret-button" id="open-note" type="button" disabled>Finish the puzzle to open</button>
+        </section>
+      </section>
+    </div>
+    <footer class="footer">
+      <span>Made for you, with love.<br>No timer. Take your time.</span>
+      <span>A personal crisscross, not a traditional symmetric grid.<br>Best solved together.</span>
+    </footer>
+    <p class="sr-only" id="grid-help">Type letters using a physical keyboard or the letter buttons. Tap the active square again, or press Space or Enter, to change direction at a crossing. Arrow keys move through the grid. Backspace clears a letter; on an empty square it moves back. Use the Previous and Next clue buttons to browse. The larger answer buttons select the same squares.</p>
+    <noscript><p>This crossword needs JavaScript enabled in your browser.</p></noscript>
+  </main>
+
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <span class="eyebrow">A small field guide</span>
+    <h2 id="help-title">Make yourself at home.</h2>
+    <ul>
+      <li>Tap a square to see its clue. Only one clue is shown at a time.</li>
+      <li>Tap the selected square again to switch Across / Down at a crossing. The direction buttons do the same thing.</li>
+      <li>Use the letter keys below the clue, a physical keyboard, or the optional phone keyboard. The larger answer strip is handy on small screens.</li>
+      <li>Typing advances within the answer. At its end, you'll move to the next unfinished clue. Spaces and punctuation are left out.</li>
+      <li>Backspace clears the current square. If it's already empty, it moves back one square and clears that letter.</li>
+      <li>Physical keyboard: arrows move; Space or Enter switches direction; Tab moves between controls.</li>
+      <li>Use Zoom in for bigger grid squares; scroll inside the grid to explore. Full grid returns to the overview.</li>
+      <li>Check word marks incorrect letters with an &times;. Reveal letter is there whenever you need a little nudge.</li>
+      <li>Once every answer is correct, the postscript opens. Read the circled letters in normal reading order.</li>
+    </ul>
+    <p>Your progress stays in this browser on this device when storage is available. Nothing is sent anywhere.</p>
+    <div class="dialog-actions">
+      <button type="button" class="primary" id="close-help" autofocus>Back to the puzzle</button>
+      <button type="button" id="reveal-word">Reveal this word</button>
+    </div>
+    <button class="text-button" type="button" id="reset">Start over on this device</button>
+  </dialog>
+
+  <dialog id="reset-dialog" aria-labelledby="reset-title">
+    <h2 id="reset-title">A clean slate?</h2>
+    <p>This clears all letters and the saved progress in this browser. It won't affect anyone else's puzzle.</p>
+    <div class="dialog-actions">
+      <button type="button" class="primary" id="cancel-reset" autofocus>Keep playing</button>
+      <button type="button" class="danger" id="confirm-reset">Clear my puzzle</button>
+    </div>
+  </dialog>
+
+  <dialog class="reveal-dialog" id="reveal-dialog" aria-labelledby="reveal-title">
+    <span class="eyebrow">My favorite answer is you.</span>
+    <p>Of all the ways our stories could cross,<br>I'm so glad they did.</p>
+    <div class="extracted" id="extracted" aria-hidden="true"></div>
+    <h2 id="reveal-title"></h2>
+    <p>You are my favorite person.<br>Here's to every chapter we haven't written yet.</p>
+    <p class="signature">All my love, Kirsten</p>
+    <div class="dialog-actions"><button type="button" id="close-reveal" autofocus>Back to our crossword</button></div>
+  </dialog>
+
+  <script>
+    'use strict';
+    // Edit clue wording here. Changing answers also requires rebuilding the grid.
+    const PUZZLE = {
+      rows: 24, cols: 25,
+      entries: [
+        ["OYSTERSHUCKING", "Where a tough exterior meets a rewarding interior", 11, 5, "across"],
+        ["PILLOWPRINCESS", "Kirsten's royal dominion", 2, 17, "down"],
+        ["NOSEPIERCING", "Schnoz sparkle", 3, 14, "down"],
+        ["TRANSMISSION", "Something we lost along the way", 3, 11, "across"],
+        ["JANICE", "Known for the sass she serves", 13, 12, "across"],
+        ["FIREPLACE", "Where things get extra hot", 8, 13, "across"],
+        ["STEPHCURRY", "Your favorite long-distance relationship? The one between this Warrior and the hoop", 6, 21, "down"],
+        ["CRUMBQUEEN", "Ruler of the little guys", 3, 9, "down"],
+        ["COMETS", "Two bodies that finally collided", 6, 16, "across"],
+        ["NIGHT", "Time after sunset", 2, 20, "down"],
+        ["CARAJILLOS", "The future is unknowable, but I'd like to be awake for it - in liquid form", 3, 5, "down"],
+        ["MUSTACHE", "Midface flair", 9, 7, "down"],
+        ["MILEHIGH", "At 5,280 feet, a fitting two-word description of our new city", 16, 4, "across"],
+        ["YEARNING", "Tossing and _______", 0, 12, "down"],
+        ["DIRTYMARTINI", "Secrets spilled over sips of these", 0, 8, "across"],
+        ["RINGS", "Olympic _____", 1, 22, "down"],
+        ["MARV", "Self appointed plumbing specialist", 14, 19, "across"],
+        ["CUMMING", "A satisfying finale", 12, 19, "down"],
+        ["BURNINGMAN", "Where it all began", 17, 14, "across"],
+        ["LINGERIE", "I gave you your first proper", 15, 23, "down"],
+        ["OLIVIADEAN", "The singer who belongs on our shared soundtrack", 14, 9, "down"],
+        ["KETAMINE", "Often requires special footwear", 21, 8, "across"],
+        ["WARRIORS", "Golden State's team, and your team, too", 20, 17, "across"],
+        ["NEBRASKA", "The Cornhusker State, and where your story started", 23, 9, "across"],
+        ["PASSPORT", "critical piece to finding our way home", 19, 8, "across"],
+        ["DUET", "A piece for two; a pretty good description of us", 16, 15, "down"],
+        ["DENVER", "Our new city, a mile closer to the sky", 22, 19, "across"],
+        ["PIANO", "Eighty-eight keys, and you know just what to do with them", 19, 21, "down"],
+        ["PISCES", "Your sign: two fish, one very good catch", 15, 5, "down"],
+        ["KOALA", "The first move", 6, 3, "across"],
+        ["AWEBA", "When two becomes we", 2, 7, "down"],
+        ["SCORPIO", "My sign, with a sting in its tail", 8, 0, "across"],
+        ["CORNFED", "Midwestern stock", 19, 0, "across"],
+        ["CRYING", "A core pillar of our relationship", 18, 2, "down"],
+        ["THREES", "Shots that make a Steph highlight reel", 3, 0, "down"],
+        ["CHIMES", "Just two pairs of ______", 8, 1, "down"],
+        ["DIVE", "Olivia Dean song whose title is a four-letter leap", 21, 1, "across"],
+        ["QUESO", "Perfect partner for me... and chips", 8, 11, "down"],
+        ["CDMX", "Where we became a we", 11, 21, "across"],
+        ["SHRIMP", "A tiny crustacean with a big place in our lives", 7, 23, "down"]
+      ],
+      highlights: [[3,7],[3,17],[4,17],[5,17],[11,6],[12,11],[12,21],[14,19],[14,20],[14,21],[17,16],[20,2],[21,12],[21,15]]
+    };
+    const $ = id => document.getElementById(id);
+    const keyOf = (r, c) => `${r},${c}`;
+    const cells = new Map();
+    const marked = new Set(PUZZLE.highlights.map(([r,c]) => keyOf(r,c)));
+    const entries = PUZZLE.entries.map(([answer, clue, row, col, direction], id) => {
+      const keys = Array.from(answer, (letter, i) => {
+        const r = row + (direction === 'down' ? i : 0);
+        const c = col + (direction === 'across' ? i : 0);
+        const key = keyOf(r, c);
+        if (!cells.has(key)) cells.set(key, { key, r, c, solution: letter, entries: [], marked: marked.has(key) });
+        cells.get(key).entries.push(id);
+        return key;
+      });
+      return { id, answer, clue, row, col, direction, keys };
+    });
+    const starts = [...new Set(entries.map(e => keyOf(e.row, e.col)))].sort((a,b) => {
+      const [ar,ac] = a.split(',').map(Number), [br,bc] = b.split(',').map(Number);
+      return ar - br || ac - bc;
+    });
+    starts.forEach((key, i) => { cells.get(key).number = i + 1; });
+    entries.forEach(e => { e.number = cells.get(e.keys[0]).number; });
+    const clueOrder = [...entries].sort((a,b) => a.direction.localeCompare(b.direction) || a.number - b.number);
+    const STORAGE_KEY = 'a-little-more-us-v1';
+    let letters = {};
+    let errors = new Set();
+    let current = clueOrder[0];
+    let activeKey = current.keys[0];
+    let renderedEntry = null;
+    let solved = false;
+    let storageOK = true;
+    let zoomed = false;
+    let phoneKeyboard = false;
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (saved && saved.letters && typeof saved.letters === 'object') {
+        for (const [key, value] of Object.entries(saved.letters)) {
+          if (cells.has(key) && typeof value === 'string' && /^[A-Z]$/.test(value)) letters[key] = value;
+        }
+        if (Number.isInteger(saved.entry) && entries[saved.entry]) current = entries[saved.entry];
+        activeKey = current.keys.includes(saved.activeKey) ? saved.activeKey : current.keys[0];
+      }
+    } catch { storageOK = false; }
+
+    function save() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ letters, entry: current.id, activeKey }));
+        storageOK = true;
+      } catch { storageOK = false; }
+      $('save-note').textContent = storageOK ? 'Saved on this device' : 'Keep this tab open; saving unavailable';
+    }
+
+    function say(message) { $('status').textContent = message; }
+
+    function labelFor(cell) {
+      return `Row ${cell.r+1}, column ${cell.c+1}${cell.number ? ', start ' + cell.number : ''}. ${letters[cell.key] || 'Blank'}${cell.marked ? '. Circled letter' : ''}${errors.has(cell.key) ? '. Incorrect' : ''}.`;
+    }
+
+    for (let r = 0; r < PUZZLE.rows; r++) {
+      for (let c = 0; c < PUZZLE.cols; c++) {
+        const key = keyOf(r,c), cell = cells.get(key);
+        if (!cell) {
+          const block = document.createElement('div');
+          block.className = 'cell block';
+          block.setAttribute('aria-hidden', 'true');
+          $('board').append(block);
+          continue;
+        }
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'cell';
+        button.dataset.key = key;
+        button.tabIndex = -1;
+        button.setAttribute('aria-describedby', 'clue-number clue-text');
+        if (cell.number) {
+          const number = document.createElement('span');
+          number.className = 'number';
+          number.textContent = cell.number;
+          number.setAttribute('aria-hidden', 'true');
+          button.append(number);
+        }
+        const letter = document.createElement('span');
+        letter.className = 'letter';
+        letter.setAttribute('aria-hidden', 'true');
+        button.append(letter);
+        button.addEventListener('click', () => selectCell(key, true, 'grid'));
+        cell.button = button;
+        cell.letterNode = letter;
+        $('board').append(button);
+      }
+    }
+
+    function makeAnswerStrip() {
+      $('answer-strip').replaceChildren();
+      current.keys.forEach((key, i) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'answer-cell';
+        button.dataset.key = key;
+        button.dataset.index = i;
+        button.tabIndex = -1;
+        button.setAttribute('aria-describedby', 'clue-number clue-text');
+        button.addEventListener('click', () => selectCell(key, false, 'strip'));
+        $('answer-strip').append(button);
+      });
+    }
+
+    function render() {
+      if (renderedEntry !== current.id) {
+        $('clue-number').textContent = `${current.number} ${current.direction === 'across' ? 'Across' : 'Down'}`;
+        $('clue-text').textContent = current.clue;
+        $('clue-length').textContent = `${current.answer.length} letters / no spaces or punctuation`;
+        makeAnswerStrip();
+        renderedEntry = current.id;
+      }
+      const inWord = new Set(current.keys);
+      for (const [key, cell] of cells) {
+        cell.button.className = ['cell', cell.marked ? 'marked' : '', inWord.has(key) ? 'in-word' : '', key === activeKey ? 'active' : '', errors.has(key) ? 'error' : ''].filter(Boolean).join(' ');
+        cell.letterNode.textContent = letters[key] || '';
+        cell.button.setAttribute('aria-label', labelFor(cell));
+        cell.button.setAttribute('aria-pressed', String(key === activeKey));
+        cell.button.tabIndex = key === activeKey ? 0 : -1;
+      }
+      for (const button of $('answer-strip').children) {
+        const key = button.dataset.key;
+        button.textContent = letters[key] || '';
+        button.className = ['answer-cell', marked.has(key) ? 'marked' : '', key === activeKey ? 'active' : '', errors.has(key) ? 'error' : ''].filter(Boolean).join(' ');
+        button.tabIndex = key === activeKey ? 0 : -1;
+        button.setAttribute('aria-label', `Letter ${Number(button.dataset.index)+1} of ${current.answer.length}. ${labelFor(cells.get(key))}`);
+        button.setAttribute('aria-pressed', String(key === activeKey));
+      }
+      for (const dir of ['across', 'down']) {
+        $(dir).setAttribute('aria-pressed', String(current.direction === dir));
+        $(dir).disabled = !cells.get(activeKey).entries.some(id => entries[id].direction === dir);
+      }
+      const filled = Object.keys(letters).length;
+      const wordsFilled = entries.filter(e => e.keys.every(k => letters[k])).length;
+      $('progress').value = filled;
+      $('progress-text').textContent = `${wordsFilled} of ${entries.length} words filled`;
+      $('progress-percent').textContent = `${Math.round(filled / cells.size * 100)}%`;
+      const wasSolved = solved;
+      solved = [...cells.values()].every(cell => letters[cell.key] === cell.solution);
+      $('open-note').disabled = !solved;
+      $('open-note').textContent = solved ? 'Open your little note' : 'Finish the puzzle to open';
+      $('secret-copy').textContent = solved ? 'Every square, every story. Read the circled letters from left to right, top to bottom. This part is just for you.' : "Finish the crossword, then read the circled letters from left to right, top to bottom. There's a little note waiting for you.";
+      if (solved && !wasSolved) say('Every answer is correct. Your little note is ready below.');
+      else if (filled === cells.size && !solved) say('Every square is filled. A few letters need another look; use Check word to find them.');
+    }
+
+    function focusSquare(source) {
+      const target = source === 'strip' ? [...$('answer-strip').children].find(el => el.dataset.key === activeKey) : cells.get(activeKey).button;
+      (phoneKeyboard ? $('phone-input') : target).focus({ preventScroll: true });
+      const stripCell = [...$('answer-strip').children].find(el => el.dataset.key === activeKey);
+      const stripRect = stripCell.getBoundingClientRect(), stripView = $('answer-strip').getBoundingClientRect();
+      if (stripRect.left < stripView.left) $('answer-strip').scrollLeft -= stripView.left - stripRect.left;
+      if (stripRect.right > stripView.right) $('answer-strip').scrollLeft += stripRect.right - stripView.right;
+      {
+        const cell = cells.get(activeKey).button;
+        const box = $('board-window'), rect = cell.getBoundingClientRect(), view = box.getBoundingClientRect();
+        if (rect.left < view.left + 5) box.scrollLeft -= view.left - rect.left + 25;
+        if (rect.right > view.right - 5) box.scrollLeft += rect.right - view.right + 25;
+        if (rect.top < view.top + 5) box.scrollTop -= view.top - rect.top + 25;
+        if (rect.bottom > view.bottom - 5) box.scrollTop += rect.bottom - view.bottom + 25;
+      }
+    }
+
+    function selectCell(key, toggle, source = 'grid', preferredDirection = current.direction) {
+      const choices = cells.get(key).entries.map(id => entries[id]);
+      if (key === activeKey && toggle && choices.length === 2) {
+        current = choices.find(e => e.id !== current.id);
+      } else {
+        current = choices.find(e => e.direction === preferredDirection) || choices[0];
+      }
+      activeKey = key;
+      render();
+      save();
+      focusSquare(source);
+    }
+
+    function setDirection(direction, source = 'strip') {
+      const entry = cells.get(activeKey).entries.map(id => entries[id]).find(e => e.direction === direction);
+      if (!entry) return;
+      current = entry;
+      render();
+      save();
+      focusSquare(source);
+    }
+
+    function visitEntry(entry) {
+      current = entry;
+      activeKey = current.keys.find(k => !letters[k]) || current.keys[0];
+      render();
+      save();
+    }
+
+    function browse(delta) {
+      const i = clueOrder.findIndex(e => e.id === current.id);
+      visitEntry(clueOrder[(i + delta + clueOrder.length) % clueOrder.length]);
+      focusSquare('strip');
+    }
+
+    function advance() {
+      const i = current.keys.indexOf(activeKey);
+      if (i < current.keys.length - 1) {
+        activeKey = current.keys[i+1];
+      } else {
+        const index = clueOrder.findIndex(e => e.id === current.id);
+        for (let offset = 1; offset < clueOrder.length; offset++) {
+          const entry = clueOrder[(index + offset) % clueOrder.length];
+          const blank = entry.keys.find(k => !letters[k]);
+          if (blank) { current = entry; activeKey = blank; break; }
+        }
+      }
+    }
+
+    function typeLetter(letter, source = 'grid') {
+      letters[activeKey] = letter;
+      errors.delete(activeKey);
+      advance();
+      render();
+      save();
+      focusSquare(source);
+    }
+
+    function backspace(source = 'grid') {
+      if (!letters[activeKey]) {
+        const i = current.keys.indexOf(activeKey);
+        if (i > 0) activeKey = current.keys[i-1];
+      }
+      delete letters[activeKey];
+      errors.delete(activeKey);
+      render();
+      save();
+      focusSquare(source);
+    }
+
+    function moveArrow(key, source) {
+      const delta = { ArrowLeft: [0,-1], ArrowRight: [0,1], ArrowUp: [-1,0], ArrowDown: [1,0] }[key];
+      const dir = delta[0] ? 'down' : 'across';
+      const cell = cells.get(activeKey);
+      let r = cell.r + delta[0], c = cell.c + delta[1];
+      while (r >= 0 && r < PUZZLE.rows && c >= 0 && c < PUZZLE.cols) {
+        if (cells.has(keyOf(r,c))) { selectCell(keyOf(r,c), false, source, dir); return; }
+        r += delta[0]; c += delta[1];
+      }
+      setDirection(dir, source);
+      focusSquare(source);
+    }
+
+    function handleKey(event) {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+      const target = event.target;
+      const isPhone = target === $('phone-input');
+      const isSquare = target.matches('.cell:not(.block), .answer-cell');
+      const isKey = target.closest('#keyboard');
+      if (!isPhone && !isSquare && !isKey) return;
+      const source = target.classList.contains('answer-cell') ? 'strip' : 'grid';
+      if (/^[a-z]$/i.test(event.key) && !isPhone) {
+        event.preventDefault(); typeLetter(event.key.toUpperCase(), source);
+      } else if (event.key === 'Backspace') {
+        event.preventDefault(); backspace(source);
+      } else if (event.key === 'Delete' && !isPhone) {
+        event.preventDefault(); delete letters[activeKey]; errors.delete(activeKey); render(); save();
+      } else if (event.key.startsWith('Arrow') && !isPhone) {
+        event.preventDefault(); moveArrow(event.key, source);
+      } else if ((event.key === ' ' || event.key === 'Enter') && isSquare) {
+        event.preventDefault(); selectCell(activeKey, true, source);
+      } else if (event.key === 'Enter' && isPhone) {
+        event.preventDefault(); browse(1);
+      }
+    }
+    document.addEventListener('keydown', handleKey);
+
+    for (const rowText of ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM']) {
+      const row = document.createElement('div');
+      row.className = 'key-row';
+      for (const letter of rowText) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'key';
+        button.textContent = letter;
+        button.setAttribute('aria-label', `Type ${letter}`);
+        button.addEventListener('click', () => typeLetter(letter, 'strip'));
+        row.append(button);
+      }
+      if (rowText === 'ZXCVBNM') {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'key wide';
+        button.textContent = '\u232b';
+        button.setAttribute('aria-label', 'Backspace');
+        button.addEventListener('click', () => backspace('strip'));
+        row.append(button);
+      }
+      $('keyboard').append(row);
+    }
+
+    $('across').addEventListener('click', () => setDirection('across'));
+    $('down').addEventListener('click', () => setDirection('down'));
+    $('previous').addEventListener('click', () => browse(-1));
+    $('next').addEventListener('click', () => browse(1));
+    $('check').addEventListener('click', () => {
+      let wrong = 0, blanks = 0;
+      for (const key of current.keys) {
+        if (!letters[key]) blanks++;
+        else if (letters[key] !== cells.get(key).solution) { errors.add(key); wrong++; }
+        else errors.delete(key);
+      }
+      render();
+      say(wrong ? `${wrong} incorrect letter${wrong === 1 ? '' : 's'} marked with an \u00d7.${blanks ? ` ${blanks} square${blanks === 1 ? '' : 's'} still blank.` : ''}` : blanks ? `All filled letters in this word look good. ${blanks} square${blanks === 1 ? '' : 's'} still blank.` : 'This word is just right.');
+      focusSquare('strip');
+    });
+    $('hint').addEventListener('click', () => {
+      const key = activeKey;
+      letters[key] = cells.get(key).solution;
+      errors.delete(key);
+      render(); save();
+      if (!solved) say(`A little nudge: this letter is ${letters[key]}.`);
+      focusSquare('strip');
+    });
+    $('help').addEventListener('click', () => $('help-dialog').showModal());
+    $('close-help').addEventListener('click', () => $('help-dialog').close());
+    $('reveal-word').addEventListener('click', () => {
+      for (const key of current.keys) { letters[key] = cells.get(key).solution; errors.delete(key); }
+      $('help-dialog').close(); render(); save();
+      if (!solved) say('This word is filled in. On to the next little memory.');
+      focusSquare('strip');
+    });
+    $('reset').addEventListener('click', () => { $('help-dialog').close(); $('reset-dialog').showModal(); });
+    $('cancel-reset').addEventListener('click', () => $('reset-dialog').close());
+    $('confirm-reset').addEventListener('click', () => {
+      letters = {}; errors.clear(); current = clueOrder[0]; activeKey = current.keys[0];
+      $('reset-dialog').close(); render(); save(); say('A fresh start. Pick a square or begin with this clue.');
+      $('help').focus();
+    });
+    $('reset-dialog').addEventListener('close', () => $('help').focus());
+    $('open-note').addEventListener('click', () => {
+      if (!solved) return;
+      const message = PUZZLE.highlights.map(([r,c]) => letters[keyOf(r,c)]).join('');
+      const words = [message.slice(0,4), message.slice(4,7), message.slice(7,12), message.slice(12)];
+      $('extracted').replaceChildren();
+      for (const word of words) {
+        const group = document.createElement('span');
+        group.className = 'extracted-word';
+        for (const letter of word) {
+          const span = document.createElement('span'); span.className = 'extracted-letter'; span.textContent = letter; group.append(span);
+        }
+        $('extracted').append(group);
+      }
+      const sentence = words.join(' ').toLowerCase();
+      $('reveal-title').textContent = sentence[0].toUpperCase() + sentence.slice(1) + '?';
+      $('reveal-dialog').showModal();
+    });
+    $('close-reveal').addEventListener('click', () => $('reveal-dialog').close());
+    for (const [id, zoom] of [['fit', false], ['zoom', true]]) {
+      $(id).addEventListener('click', () => {
+        zoomed = zoom;
+        $('board').classList.toggle('zoomed', zoom);
+        $('fit').setAttribute('aria-pressed', String(!zoom));
+        $('zoom').setAttribute('aria-pressed', String(zoom));
+        if (zoom) {
+          const focused = document.activeElement;
+          focusSquare('grid');
+          focused.focus({ preventScroll: true });
+        }
+      });
+    }
+    $('phone-toggle').addEventListener('click', () => {
+      phoneKeyboard = !phoneKeyboard;
+      $('phone-entry').hidden = !phoneKeyboard;
+      $('keyboard').hidden = phoneKeyboard;
+      $('phone-toggle').setAttribute('aria-expanded', String(phoneKeyboard));
+      $('phone-toggle').textContent = phoneKeyboard ? 'Use the puzzle keyboard instead' : "Use your phone's keyboard instead";
+      if (phoneKeyboard) $('phone-input').focus();
+    });
+    $('phone-input').addEventListener('input', event => {
+      if (event.isComposing) return;
+      const text = event.target.value.toUpperCase().replace(/[^A-Z]/g, '');
+      for (const letter of text) typeLetter(letter, 'strip');
+      event.target.value = '';
+    });
+    $('phone-input').addEventListener('beforeinput', event => {
+      // Mobile soft keyboards can send deletion without a keydown event.
+      if (event.inputType === 'deleteContentBackward') { event.preventDefault(); backspace('strip'); }
+    });
+
+    render();
+    save();
+  </script>
+</body>
+</html>
